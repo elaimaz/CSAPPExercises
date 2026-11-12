@@ -20,7 +20,7 @@ int main(int argc, char **argv)
     int listenfd, connfd, port, clientlen;
     struct sockaddr_in clientaddr;
 
-    // 2. Use your favorite browser to make a request to Tiny for static content. Capture the output from Tiny in a ﬁle.
+    // 11.6 2. Use your favorite browser to make a request to Tiny for static content. Capture the output from Tiny in a ﬁle.
     setvbuf(stdout, NULL, _IOLBF, 0);
     
     /* Check command line args */
@@ -57,7 +57,7 @@ void doit(int fd)
     Rio_readinitb(&rio, fd);
     Rio_readlineb(&rio, buf, MAXLINE);
     sscanf(buf, "%s %s %s", method, uri, version);
-    // 1. Modify Tiny so that it echoes every request line and request header. 
+    // 11.6 1. Modify Tiny so that it echoes every request line and request header. 
     printf("Request: %s %s %s\n", method, uri, version);
     
     if (strcasecmp(method, "GET")) {
@@ -184,6 +184,9 @@ void get_filetype(char *filename, char *filetype)
         strcpy(filetype, "image/gif");
     else if (strstr(filename, ".jpg"))
         strcpy(filetype, "image/jpeg");
+    // 11.7
+    else if (strstr(filename, ".mpg"))
+        strcpy(filetype, "video/mpeg");
     else
         strcpy(filetype, "text/plain");
 }

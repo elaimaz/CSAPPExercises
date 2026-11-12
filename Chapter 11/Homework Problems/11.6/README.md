@@ -18,8 +18,8 @@ Exercise 11.6
 ---  
 
 ### ***Answear***:  
-1. [code](./tiny.c).  
-2. [code](./tiny.c) and [output.txt](./output.txt).  
+1. [code](../common/tiny.c).  
+2. [code](../common/tiny.c) and [output.txt](./output.txt).  
 3. HTTP/1.1.  
 4. 
 
