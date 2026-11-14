@@ -15,3 +15,4 @@ Extend Tiny so that it serves MPG video ﬁles. Check your work using a real bro
 ---  
 
 ### ***Answear***:  
+[code](../common/tiny.c).

@@ -14,11 +14,14 @@ void serve_static(int fd, char *filename, int filesize);
 void get_filetype(char *filename, char *filetype);
 void serve_dynamic(int fd, char *filename, char *cgiargs);
 void clienterror(int fd, char *cause, char *errnum, char *shortmsg, char *longmsg);
+void handler(int sig);
 
 int main(int argc, char **argv)
 {
     int listenfd, connfd, port, clientlen;
     struct sockaddr_in clientaddr;
+
+    Signal(SIGCHLD, handler);
 
     // 11.6 2. Use your favorite browser to make a request to Tiny for static content. Capture the output from Tiny in a ﬁle.
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -208,5 +211,16 @@ void serve_dynamic(int fd, char *filename, char *cgiargs)
         Dup2(fd, STDOUT_FILENO);    /* Redirect stdout to client */
         Execve(filename, emptylist, environ); /* Run CGI program */
     }
-    Wait(NULL); /* Parent waits for and reaps child */
+}
+
+// 11.8
+void handler(int sig)
+{
+    (void)sig;
+    pid_t pid;
+    printf("SIGCHLD received\n");
+
+    while (pid = waitpid(-1, NULL, WNOHANG) > 0) {
+        printf("Reaped a child process\n");
+    }
 }

@@ -15,4 +15,4 @@ One of your colleagues is thinking of using signals to allow a parent process to
 ---  
 
 ### ***Answear***:  
-The problem is that we are sending the signals ogether and the father is using a sleep so the signals are fused. if we put the sleep in the kill call instead of the handler the result will be different.  
+The problem is that we are sending the signals together and the father is using a sleep so the signals are fused. if we put the sleep in the kill call instead of the handler the result will be different.  
