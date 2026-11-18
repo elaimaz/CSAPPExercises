@@ -173,8 +173,7 @@ void serve_static(int fd, char *filename, int filesize)
     // 11.9
     srcp = malloc(filesize + 1);
     srcp[filesize] = '\0';
-    ssize_t buf_size = rio_readn(srcfd, srcp, filesize);
-    memcpy(srcp, srcp, buf_size);
+    rio_readn(srcfd, srcp, filesize);
     
     Close(srcfd);
     Rio_writen(fd, srcp, filesize);
