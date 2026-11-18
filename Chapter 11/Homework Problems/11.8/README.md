@@ -15,3 +15,4 @@ Modify Tiny so that it reaps CGI children inside a SIGCHLD handler instead of ex
 ---  
 
 ### ***Answear***:  
+[code](../common/tiny.c).  
