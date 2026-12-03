@@ -149,8 +149,8 @@ int parse_uri(char *uri, char *filename, char *cgiargs)
             strcpy(cgiargs, "");
 
         strcpy(filename, ".");
-    strcat(filename, uri);
-    return 0;
+        strcat(filename, uri);
+        return 0;
     }
 }
 
