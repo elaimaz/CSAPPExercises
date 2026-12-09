@@ -7,14 +7,31 @@ GET method to serve static and dynamic content.
 */
 // #include "csapp.h"
 
+typedef enum {
+    GET,
+    HEAD,
+    UNKNOWN
+} http_method;
+
 void doit(int fd);
 void read_requesthdrs(rio_t *rp);
 int parse_uri(char *uri, char *filename, char *cgiargs);
-void serve_static(int fd, char *filename, int filesize);
+void serve_static(int fd, char *filename, int filesize, http_method method_code);
 void get_filetype(char *filename, char *filetype);
-void serve_dynamic(int fd, char *filename, char *cgiargs);
+void serve_dynamic(int fd, char *filename, char *cgiargs, http_method method_code);
 void clienterror(int fd, char *cause, char *errnum, char *shortmsg, char *longmsg);
 void handler(int sig);
+http_method get_http_method(const char* method);
+
+http_method get_http_method(const char* method) {
+    if (strncasecmp(method, "GET", sizeof("GET")) == 0)
+        return GET;
+
+    if (strncasecmp(method, "HEAD", sizeof("HEAD")) == 0)
+        return HEAD;
+
+    return UNKNOWN;
+}
 
 int main(int argc, char **argv)
 {
@@ -55,6 +72,7 @@ void doit(int fd)
     char buf[MAXLINE], method[MAXLINE], uri[MAXLINE], version[MAXLINE];
     char filename[MAXLINE], cgiargs[MAXLINE];
     rio_t rio;
+    http_method method_code = UNKNOWN;
 
     /* Read request line and headers */
     Rio_readinitb(&rio, fd);
@@ -62,8 +80,10 @@ void doit(int fd)
     sscanf(buf, "%s %s %s", method, uri, version);
     // 11.6 1. Modify Tiny so that it echoes every request line and request header. 
     printf("Request: %s %s %s\n", method, uri, version);
+
+    method_code = get_http_method(method);
     
-    if (strcasecmp(method, "GET")) {
+    if (method_code == UNKNOWN) {
         clienterror(fd, method, "501", "Not Implemented", "Tiny does not implement this method");
         return;
     }
@@ -81,14 +101,14 @@ void doit(int fd)
             clienterror(fd, filename, "403", "Forbidden", "Tiny couldn't read the file");
             return;
         }
-        serve_static(fd, filename, sbuf.st_size);
+        serve_static(fd, filename, sbuf.st_size, method_code);
     }
     else { /* Serve dynamic content */
         if (!(S_ISREG(sbuf.st_mode)) || !(S_IXUSR & sbuf.st_mode)) {
             clienterror(fd, filename, "403", "Forbidden", "Tiny couldn't run the CGI program");
             return;
         }
-        serve_dynamic(fd, filename, cgiargs);
+        serve_dynamic(fd, filename, cgiargs, method_code);
     }
 }
 
@@ -154,7 +174,7 @@ int parse_uri(char *uri, char *filename, char *cgiargs)
     }
 }
 
-void serve_static(int fd, char *filename, int filesize)
+void serve_static(int fd, char *filename, int filesize, http_method method_code)
 {
     int srcfd;
     char *srcp, filetype[MAXLINE], buf[MAXBUF];
@@ -167,6 +187,9 @@ void serve_static(int fd, char *filename, int filesize)
     buf_length += snprintf(buf + buf_length, sizeof(buf) - buf_length, "Content-length: %d\r\n", filesize);
     buf_length += snprintf(buf + buf_length, sizeof(buf) - buf_length, "Content-type: %s\r\n\r\n", filetype);
     Rio_writen(fd, buf, strlen(buf));
+
+    if (method_code == HEAD)
+        return;
 
     /* Send response body to client */
     srcfd = Open(filename, O_RDONLY, 0);
@@ -198,7 +221,7 @@ void get_filetype(char *filename, char *filetype)
         strcpy(filetype, "text/plain");
 }
 
-void serve_dynamic(int fd, char *filename, char *cgiargs)
+void serve_dynamic(int fd, char *filename, char *cgiargs, http_method method_code)
 {
     char buf[MAXLINE], *emptylist[] = { NULL };
 
@@ -208,6 +231,9 @@ void serve_dynamic(int fd, char *filename, char *cgiargs)
     Rio_writen(fd, buf, strlen(buf));
     buf_length += snprintf(buf + buf_length, sizeof(buf) - buf_length, "Server: Tiny Web Server\r\n");
     Rio_writen(fd, buf, strlen(buf));
+
+    if (method_code == HEAD)
+        return;
 
     if (Fork() == 0) { /* child */
         /* Real server would set all CGI vars here */
