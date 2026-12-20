@@ -10,11 +10,12 @@ GET method to serve static and dynamic content.
 typedef enum {
     GET,
     HEAD,
+    POST,
     UNKNOWN
 } http_method;
 
 void doit(int fd);
-void read_requesthdrs(rio_t *rp);
+uint32_t read_requesthdrs(rio_t *rp);
 int parse_uri(char *uri, char *filename, char *cgiargs);
 void serve_static(int fd, char *filename, int filesize, http_method method_code);
 void get_filetype(char *filename, char *filetype);
@@ -29,6 +30,9 @@ http_method get_http_method(const char* method) {
 
     if (strncasecmp(method, "HEAD", sizeof("HEAD")) == 0)
         return HEAD;
+
+    if (strncasecmp(method, "POST", sizeof("POST")) == 0)
+        return POST;
 
     return UNKNOWN;
 }
@@ -87,7 +91,7 @@ void doit(int fd)
         clienterror(fd, method, "501", "Not Implemented", "Tiny does not implement this method");
         return;
     }
-    read_requesthdrs(&rio);
+    uint32_t content_length = read_requesthdrs(&rio);
 
     /* Parse URI from GET request */
     is_static = parse_uri(uri, filename, cgiargs);
@@ -96,9 +100,18 @@ void doit(int fd)
         return;
     }
 
+    if (method_code == POST) {
+        Rio_readnb(&rio, cgiargs, content_length); // get body content
+        cgiargs[content_length] = '\0';
+    }
+
     if (is_static) { /* Serve static content */
         if (!(S_ISREG(sbuf.st_mode)) || !(S_IRUSR & sbuf.st_mode)) {
             clienterror(fd, filename, "403", "Forbidden", "Tiny couldn't read the file");
+            return;
+        }
+        if (method_code == POST) {
+            clienterror(fd, filename, "501", "Not Implemented", "static content does not support POST");
             return;
         }
         serve_static(fd, filename, sbuf.st_size, method_code);
@@ -135,16 +148,23 @@ void clienterror(int fd, char *cause, char *errnum, char *shortmsg, char *longms
     Rio_writen(fd, body, strlen(body));
 }
 
-void read_requesthdrs(rio_t *rp)
+uint32_t read_requesthdrs(rio_t *rp)
 {
     char buf[MAXLINE];
+    uint32_t content_length = 0;
 
     Rio_readlineb(rp, buf, MAXLINE);
     while(strcmp(buf, "\r\n")) {
         Rio_readlineb(rp, buf, MAXLINE);
         printf("%s", buf);
+
+        char *pos = strstr(buf, "Content-Length: ");
+        if (pos != NULL) {
+            const char *content_length_string = &buf[sizeof("Content-Length:")];
+            content_length = atoi(content_length_string);
+        }
     }
-    return;
+    return content_length;
 }
 
 int parse_uri(char *uri, char *filename, char *cgiargs)
