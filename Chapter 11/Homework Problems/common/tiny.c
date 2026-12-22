@@ -22,6 +22,7 @@ void get_filetype(char *filename, char *filetype);
 void serve_dynamic(int fd, char *filename, char *cgiargs, http_method method_code);
 void clienterror(int fd, char *cause, char *errnum, char *shortmsg, char *longmsg);
 void handler(int sig);
+void pipe_handler(int sig);
 http_method get_http_method(const char* method);
 
 http_method get_http_method(const char* method) {
@@ -43,6 +44,7 @@ int main(int argc, char **argv)
     struct sockaddr_in clientaddr;
 
     Signal(SIGCHLD, handler);
+    Signal(SIGPIPE, pipe_handler);
 
     // 11.6 2. Use your favorite browser to make a request to Tiny for static content. Capture the output from Tiny in a ﬁle.
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -251,10 +253,10 @@ void serve_dynamic(int fd, char *filename, char *cgiargs, http_method method_cod
     Rio_writen(fd, buf, strlen(buf));
     buf_length += snprintf(buf + buf_length, sizeof(buf) - buf_length, "Server: Tiny Web Server\r\n");
     Rio_writen(fd, buf, strlen(buf));
-
+    
     if (method_code == HEAD)
-        return;
-
+    return;
+    
     if (Fork() == 0) { /* child */
         /* Real server would set all CGI vars here */
         setenv("QUERY_STRING", cgiargs, 1);
@@ -271,6 +273,13 @@ void handler(int sig)
     printf("SIGCHLD received\n");
 
     while (pid = waitpid(-1, NULL, WNOHANG) > 0) {
-        printf("Reaped a child process\n");
+        printf("Reaped a child process, pid: [%d]\n", pid);
     }
+}
+
+// 11.13
+void pipe_handler(int sig)
+{
+    (void)sig;
+    printf("SIGPIPE received\n");
 }
